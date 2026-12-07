@@ -1,0 +1,300 @@
+
+-- SPOKE UI - Visual replica
+-- LocalScript | StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local old = playerGui:FindFirstChild("SpokeUI")
+if old then old:Destroy() end
+
+local purple = Color3.fromRGB(105, 35, 190)
+local dark = Color3.fromRGB(65, 15, 120)
+local light = Color3.fromRGB(205, 160, 245)
+local white = Color3.fromRGB(255, 255, 255)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SpokeUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local function create(class, parent, props)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
+
+local function corner(obj, radius)
+    create("UICorner", obj, {
+        CornerRadius = UDim.new(0, radius)
+    })
+end
+
+local function label(parent, text, size, position, textSize)
+    return create("TextLabel", parent, {
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = white,
+        Font = Enum.Font.GothamBold,
+        TextSize = textSize or 13,
+        Size = size,
+        Position = position,
+    })
+end
+
+-- PANEL PRINCIPAL
+
+local main = create("Frame", gui, {
+    Size = UDim2.fromOffset(300, 145),
+    Position = UDim2.new(0.08, 0, 0.2, 0),
+    BackgroundColor3 = purple,
+    BorderSizePixel = 0
+})
+corner(main, 12)
+
+label(main, "SPOKE", UDim2.fromOffset(120, 35),
+    UDim2.fromOffset(12, 5), 20)
+
+local lock = create("TextButton", main, {
+    Size = UDim2.fromOffset(48, 27),
+    Position = UDim2.new(1, -92, 0, 8),
+    Text = "LOCK",
+    TextSize = 10,
+    Font = Enum.Font.GothamBold,
+    TextColor3 = white,
+    BackgroundColor3 = dark,
+    BorderSizePixel = 0
+})
+corner(lock, 7)
+
+local settingsButton = create("TextButton", main, {
+    Size = UDim2.fromOffset(32, 27),
+    Position = UDim2.new(1, -38, 0, 8),
+    Text = "⚙",
+    TextSize = 16,
+    TextColor3 = white,
+    BackgroundColor3 = dark,
+    BorderSizePixel = 0
+})
+corner(settingsButton, 7)
+
+local activate = create("TextButton", main, {
+    Size = UDim2.new(1, -20, 0, 65),
+    Position = UDim2.fromOffset(10, 65),
+    Text = "ACTIVATE",
+    TextSize = 17,
+    Font = Enum.Font.GothamBold,
+    TextColor3 = white,
+    BackgroundColor3 = dark,
+    BorderSizePixel = 0
+})
+corner(activate, 10)
+
+-- PANEL DE CONFIGURACIÓN
+
+local config = create("Frame", gui, {
+    Size = UDim2.fromOffset(225, 500),
+    Position = UDim2.new(0.08, 305, 0.2, 0),
+    BackgroundColor3 = purple,
+    BorderSizePixel = 0,
+    Visible = true
+})
+corner(config, 12)
+
+label(config, "SPOKE SETTINGS", UDim2.new(1, -65, 0, 35),
+    UDim2.fromOffset(10, 5), 13)
+
+local close = create("TextButton", config, {
+    Size = UDim2.fromOffset(27, 27),
+    Position = UDim2.new(1, -33, 0, 5),
+    Text = "X",
+    TextColor3 = white,
+    BackgroundColor3 = dark,
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    BorderSizePixel = 0
+})
+corner(close, 7)
+
+local function button(parent, text, pos, size)
+    local b = create("TextButton", parent, {
+        Size = size,
+        Position = pos,
+        Text = text,
+        TextColor3 = white,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        BackgroundColor3 = dark,
+        BorderSizePixel = 0
+    })
+    corner(b, 7)
+    return b
+end
+
+-- STATUS
+
+local status = button(config, "STATUS: OFF",
+    UDim2.fromOffset(10, 45),
+    UDim2.new(1, -20, 0, 35))
+
+-- CONTROLES NUMÉRICOS
+
+local values = {}
+
+local function numberControl(name, initial, y, step)
+    label(config, name, UDim2.new(1, -20, 0, 18),
+        UDim2.fromOffset(10, y), 11)
+
+    local minus = button(config, "-", UDim2.fromOffset(10, y+22),
+        UDim2.fromOffset(35, 34))
+
+    local display = button(config, tostring(initial),
+        UDim2.fromOffset(52, y+22),
+        UDim2.new(1, -104, 0, 34))
+
+    local plus = button(config, "+",
+        UDim2.new(1, -45, 0, y+22),
+        UDim2.fromOffset(35, 34))
+
+    local value = initial
+
+    minus.MouseButton1Click:Connect(function()
+        value = math.max(0, value - step)
+        display.Text = tostring(value)
+    end)
+
+    plus.MouseButton1Click:Connect(function()
+        value = value + step
+        display.Text = tostring(value)
+    end)
+
+    values[name] = display
+end
+
+local function option(name, value, y)
+    local row = create("Frame", config, {
+        Size = UDim2.new(1, -20, 0, 35),
+        Position = UDim2.fromOffset(10, y),
+        BackgroundColor3 = light,
+        BorderSizePixel = 0
+    })
+    corner(row, 8)
+
+    label(row, name, UDim2.new(0.48, 0, 1, 0),
+        UDim2.fromOffset(8, 0), 10)
+
+    local b = button(row, value,
+        UDim2.new(0.48, 0, 0, 3),
+        UDim2.new(0.49, 0, 1, -6))
+
+    return b
+end
+
+numberControl("Lag Power", 7000, 95, 100)
+option("Keybind", "F4", 155)
+option("Gamepad", "DPadDown", 195)
+numberControl("GUI", 90, 240, 5)
+option("CFrame Walk", "OFF", 300)
+numberControl("CFrame Stuck", 0, 345, 1)
+numberControl("CFrame Time", 0.45, 400, 0.05)
+option("AutoCFrame", "OFF", 460)
+
+-- ACTIVAR VELOCIDAD
+
+local active = false
+local normalSpeed = 16
+
+local function setSpeed(enabled)
+    active = enabled
+    status.Text = enabled and "STATUS: ON" or "STATUS: OFF"
+    activate.Text = enabled and "DEACTIVATE" or "ACTIVATE"
+
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+    if humanoid then
+        humanoid.WalkSpeed = enabled and 19 or normalSpeed
+    end
+end
+
+activate.MouseButton1Click:Connect(function()
+    setSpeed(not active)
+end)
+
+status.MouseButton1Click:Connect(function()
+    setSpeed(not active)
+end)
+
+player.CharacterAdded:Connect(function(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    humanoid.WalkSpeed = active and 19 or normalSpeed
+end)
+
+-- MOSTRAR / OCULTAR CONFIGURACIÓN
+
+settingsButton.MouseButton1Click:Connect(function()
+    config.Visible = not config.Visible
+end)
+
+close.MouseButton1Click:Connect(function()
+    config.Visible = false
+end)
+
+-- BLOQUEAR / DESBLOQUEAR MOVIMIENTO DEL PANEL
+
+local locked = false
+
+lock.MouseButton1Click:Connect(function()
+    locked = not locked
+    lock.Text = locked and "UNLOCK" or "LOCK"
+end)
+
+local function makeDraggable(frame, handle)
+    local dragging = false
+    local startPosition
+    local startInput
+
+    handle.InputBegan:Connect(function(input)
+        if locked then return end
+
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            startInput = input.Position
+            startPosition = frame.Position
+        end
+    end)
+
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if not dragging then return end
+
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - startInput
+
+            frame.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    game:GetService("UserInputService").InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+makeDraggable(main, main)
+makeDraggable(config, config)
+
